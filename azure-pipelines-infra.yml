@@ -16,6 +16,11 @@ parameters:
 variables:
   TF_DIR: terraform
   TF_VAR_FILE: '${{ parameters.env }}.tfvars'
+  # Separate state per environment. nonprod keeps its original key.
+  ${{ if eq(parameters.env, 'prod') }}:
+    TF_STATE_KEY: prod/terraform.tfstate
+  ${{ else }}:
+    TF_STATE_KEY: terraform.tfstate
   AWS_SERVICE_CONNECTION: aws-cred
   AWS_REGION: us-east-1
 
@@ -39,7 +44,7 @@ stages:
               inlineScript: |
                 set -euo pipefail
                 cd "$(TF_DIR)"
-                terraform init -input=false
+                terraform init -input=false -reconfigure -backend-config="key=$(TF_STATE_KEY)"
 
           - task: AWSShellScript@1
             displayName: Terraform plan

@@ -133,9 +133,7 @@ stages:
               repository: $(NEXUS_REPO)/vote
               Dockerfile: voting-app/vote/Dockerfile
               buildContext: voting-app/vote
-              tags: |
-                $(IMAGE_TAG)
-                latest
+              tags: $(IMAGE_TAG)
 
       - job: BuildResult
         displayName: Build Result Service
@@ -150,9 +148,7 @@ stages:
               repository: $(NEXUS_REPO)/result
               Dockerfile: voting-app/result/Dockerfile
               buildContext: voting-app/result
-              tags: |
-                $(IMAGE_TAG)
-                latest
+              tags: $(IMAGE_TAG)
 
       - job: BuildWorker
         displayName: Build Worker Service
@@ -167,9 +163,7 @@ stages:
               repository: $(NEXUS_REPO)/worker
               Dockerfile: voting-app/worker/Dockerfile
               buildContext: voting-app/worker
-              tags: |
-                $(IMAGE_TAG)
-                latest
+              tags: $(IMAGE_TAG)
 
   - stage: ImageScan
     displayName: Container Image Security Scan
@@ -189,12 +183,12 @@ stages:
 
           - task: trivy@2
             displayName: Scan Vote Image
-            continueOnError: true
             inputs:
               type: 'image'
               target: '$(NEXUS_REGISTRY)/$(NEXUS_REPO)/vote:$(IMAGE_TAG)'
               scanners: 'vuln,secret,misconfig'
-              severity: 'CRITICAL,HIGH'
+              severities: 'CRITICAL,HIGH'
+              ignoreUnfixed: true
 
       - job: TrivyResult
         displayName: Trivy Scan - Result Image
@@ -209,12 +203,12 @@ stages:
 
           - task: trivy@2
             displayName: Scan Result Image
-            continueOnError: true
             inputs:
               type: 'image'
               target: '$(NEXUS_REGISTRY)/$(NEXUS_REPO)/result:$(IMAGE_TAG)'
               scanners: 'vuln,secret,misconfig'
-              severity: 'CRITICAL,HIGH'
+              severities: 'CRITICAL,HIGH'
+              ignoreUnfixed: true
 
       - job: TrivyWorker
         displayName: Trivy Scan - Worker Image
@@ -229,9 +223,41 @@ stages:
 
           - task: trivy@2
             displayName: Scan Worker Image
-            continueOnError: true
             inputs:
               type: 'image'
               target: '$(NEXUS_REGISTRY)/$(NEXUS_REPO)/worker:$(IMAGE_TAG)'
               scanners: 'vuln,secret,misconfig'
-              severity: 'CRITICAL,HIGH'
+              severities: 'CRITICAL,HIGH'
+              ignoreUnfixed: true
+
+  # "latest" is what the cluster pulls, so it only moves after all three scans pass
+  - stage: PromoteImages
+    displayName: Tag Scanned Images as Latest
+    dependsOn: ImageScan
+    condition: succeeded()
+    jobs:
+      - job: Promote
+        displayName: Promote Vote, Result and Worker
+        pool:
+          name: aws-self-hosted
+        steps:
+          - checkout: none
+
+          - task: Docker@2
+            displayName: Login to Nexus
+            inputs:
+              command: login
+              containerRegistry: nexus
+
+          - task: Bash@3
+            displayName: Push latest Tag
+            inputs:
+              targetType: inline
+              script: |
+                set -euo pipefail
+                for SERVICE in vote result worker; do
+                  IMAGE="$(NEXUS_REGISTRY)/$(NEXUS_REPO)/$SERVICE"
+                  docker pull "$IMAGE:$(IMAGE_TAG)"
+                  docker tag "$IMAGE:$(IMAGE_TAG)" "$IMAGE:latest"
+                  docker push "$IMAGE:latest"
+                done

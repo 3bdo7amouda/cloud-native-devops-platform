@@ -42,8 +42,9 @@ Key base paths served behind the ALB:
 
 ## 🌍 Environments
 
-- `nonprod` and `prod` are supported by parameterized pipelines.
-- Terraform inputs are provided via `nonprod.tfvars` (and optionally `prod.tfvars`).
+- The pipelines take an `env` parameter (`nonprod` or `prod`).
+- This repository includes the Terraform values for `nonprod` only. For `prod`, copy `terraform/prod.tfvars.example` to `terraform/prod.tfvars` and fill in the network IDs.
+- Each environment has its own Terraform state file.
 - Helm uses `values-nonprod.yaml` and `values-prod.yaml` for ALB annotations and environment overrides.
 
 ## 🧪 Pipelines
@@ -75,7 +76,7 @@ Required secrets in namespace `voting-app`:
 - `nexus-pull` (`kubernetes.io/dockerconfigjson`) for private image pulls
 - `mongodb-atlas-credentials` with key `connection-string`
 
-These are normally created by External Secrets using Vault as the backend. The External Secrets setup lives in:
+These are normally created by External Secrets using Vault as the backend. Vault runs outside the cluster on a private address, and its own setup is not part of this repository. The External Secrets setup lives in:
 - `k8s-config/external-secrets-vault-store.yaml`
 - `k8s-config/external-secrets-voting-app.yaml`
 
@@ -86,7 +87,7 @@ These are normally created by External Secrets using Vault as the backend. The E
 - CI pipeline runs:
   - Gitleaks scan on the full repository
   - SonarQube scan for `voting-app`
-  - Trivy image scans for `vote`, `result`, and `worker` images
+  - Trivy image scans for `vote`, `result`, and `worker` images. A HIGH or CRITICAL vulnerability with an available fix fails the pipeline, and the images do not get the `latest` tag.
 
 ## 🛡️ Security Highlights
 
