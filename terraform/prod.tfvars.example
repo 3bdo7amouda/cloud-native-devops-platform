@@ -1,0 +1,46 @@
+# Template for production. Copy to prod.tfvars and replace every REPLACE_ME.
+# Production needs its own state file:
+#   terraform init -reconfigure -backend-config="key=prod/terraform.tfstate"
+
+region = "us-east-1"
+
+name_prefix = "prod"
+
+tags = {
+  Environment = "prod"
+  Project     = "cloud-native-devops-platform"
+  Application = "voting-app"
+  ManagedBy   = "terraform"
+  Team        = "devops"
+  CostCenter  = "engineering"
+}
+
+vpc_id   = "vpc-REPLACE_ME"
+vpc_cidr = "10.20.0.0/16"
+
+azs = ["us-east-1a", "us-east-1b"]
+
+public_subnet_cidrs  = ["10.20.1.0/24", "10.20.2.0/24"]
+private_subnet_cidrs = ["10.20.11.0/24", "10.20.12.0/24"]
+
+existing_igw_id = "igw-REPLACE_ME"
+
+cluster_name    = "prod-eks"
+cluster_version = "1.35"
+
+endpoint_public_access  = false
+endpoint_private_access = true
+
+enabled_cluster_log_types = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+log_retention_in_days     = 30
+
+node_desired   = 2
+node_min       = 2
+node_max       = 4
+instance_types = ["t3.large"]
+capacity_type  = "ON_DEMAND"
+
+enable_api_gateway     = true
+enable_cognito         = true
+api_name               = "prod-voting-app-api"
+cognito_user_pool_name = "prod-voting-app-users"

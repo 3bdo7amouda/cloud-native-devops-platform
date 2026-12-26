@@ -12,6 +12,7 @@ Terraform configuration for the platform AWS foundation: VPC networking extensio
 | `variables.tf` | Root module inputs |
 | `outputs.tf` | Root module outputs |
 | `nonprod.tfvars` | Non-production environment values |
+| `prod.tfvars.example` | Template for production values |
 | `modules/` | Reusable module implementations |
 
 ## 🧭 Root Module Flow
